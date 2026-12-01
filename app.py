@@ -902,26 +902,25 @@ class YouthLeagueWindow(QMainWindow):
 
     # ==================== 第四页 ====================
     def _build_page4(self) -> QWidget:
-        page = QWidget()
-        lay = QVBoxLayout(page)
-        lay.setContentsMargins(0, 4, 4, 12)
-
-        tbl, grid = make_table_frame()
-        grid.addWidget(make_cell(make_label("入团志愿"), "label"), 0, 0)
-
         body_lay = QVBoxLayout()
         body_lay.setSpacing(6)
-        body_lay.addWidget(make_label("        我志愿加入中国共产主义青年团。"))
 
-        self.p4_body = QPlainTextEdit()
+        def make_doc_line(txt: str) -> QLabel:
+            lbl = make_label(txt)
+            lbl.setContentsMargins(10, 0, 10, 0)
+            return lbl
+
+        body_lay.addWidget(make_doc_line("\u3000\u3000我志愿加入中国共产主义青年团。"))
+
+        self.p4_body = IndentedPlainTextEdit()
         self.p4_body.setMinimumHeight(210)
-        self.p4_body.setPlaceholderText("请在此填写正文内容（字数不限，输出时自动按格式排版，首行与落款位置固定不变）")
+        self.p4_body.setPlaceholderText("请在此填写正文内容（字数不限，每段首行自动空两格，抬头与落款位置固定不变）")
         self.p4_body.textChanged.connect(self._schedule_save)
         body_lay.addWidget(self.p4_body)
 
-        body_lay.addWidget(make_label("        请团组织考验、监督。"))
-        body_lay.addWidget(make_label("        此致"))
-        body_lay.addWidget(make_label("敬礼!"))
+        body_lay.addWidget(make_doc_line("\u3000\u3000请团组织考验、监督。"))
+        body_lay.addWidget(make_doc_line("\u3000\u3000此致"))
+        body_lay.addWidget(make_doc_line("敬礼!"))
         grid.addWidget(make_cell(body_lay, padding=(16, 12, 16, 12)), 1, 0)
 
         sign_wrap = QVBoxLayout()
@@ -1167,7 +1166,7 @@ class YouthLeagueWindow(QMainWindow):
         doc_lay.addLayout(line1)
 
         # 正文（自动另起一行空两格）
-        self.p6_perf = QPlainTextEdit()
+        self.p6_perf = IndentedPlainTextEdit()
         self.p6_perf.setFixedHeight(115)
         self.p6_perf.setPlaceholderText("请按规范填写发展对象的主要表现（输出时自动在冒号后另起一行并空两格）")
         self.p6_perf.textChanged.connect(self._schedule_save)
