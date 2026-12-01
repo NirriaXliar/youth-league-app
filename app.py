@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QFont, QIcon
+from PySide6.QtGui import QFont, QIcon, QTextBlockFormat, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -225,7 +225,32 @@ QScrollArea {
 }
 """
 
+class IndentedPlainTextEdit(QPlainTextEdit):
+    """正文输入框：每段首行自动缩进两个全角字符，与上下固定文书严格对齐。"""
 
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._applying_indent = False
+        self.textChanged.connect(self._ensure_indent)
+        self._ensure_indent()
+
+    def _ensure_indent(self):
+        if self._applying_indent:
+            return
+        self._applying_indent = True
+        try:
+            indent_px = self.fontMetrics().horizontalAdvance("\u3000\u3000")
+            doc = self.document()
+            block = doc.begin()
+            while block.isValid():
+                if abs(block.blockFormat().textIndent() - indent_px) > 0.5:
+                    cur = QTextCursor(block)
+                    fmt = block.blockFormat()
+                    fmt.setTextIndent(indent_px)
+                    cur.setBlockFormat(fmt)
+                block = block.next()
+        finally:
+            self._applying_indent = False
 class NoZeroLineEdit(QLineEdit):
     """失焦时自动去除前导 0，仅保留合法范围数字（用于月份/日期）。"""
 
