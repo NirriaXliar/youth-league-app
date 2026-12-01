@@ -40,12 +40,12 @@ DRAFT_PATH = Path.home() / ".youth_league_filler_draft.json"
 
 PAGE_META = [
     ("封面", "填写申请人姓名后，后续页面将自动同步"),
-    ("第一页", "单位、职业及本人经历末行固定不可改动；月份仅填数字不需要补0"),
-    ("第二页",""),
+    ("第一页", "单位、职业及本人经历末行固定不可改动；月份仅填数字不补0"),
+    ("第二页", ""),
     ("第三页", ""),
     ("第四页", "抬头与末尾三行位置固定；此处年、月自动同步至第五、六页"),
-    ("第五页", ""),
-    ("第六页", "填完学号与姓名后点击“输出”"),
+    ("第五页", "年、月与第四页一致；介绍人签名与各自姓名自动同步"),
+    ("第六页", "正文输出时自动另起一行空两格；填完学号与姓名后点击“输出”"),
 ]
 
 ETHNICITIES = [
@@ -225,6 +225,9 @@ QScrollArea {
 }
 """
 
+
+
+
 class IndentedPlainTextEdit(QPlainTextEdit):
     """正文输入框：每段首行自动缩进两个全角字符，与上下固定文书严格对齐。"""
 
@@ -251,6 +254,8 @@ class IndentedPlainTextEdit(QPlainTextEdit):
                 block = block.next()
         finally:
             self._applying_indent = False
+
+
 class NoZeroLineEdit(QLineEdit):
     """失焦时自动去除前导 0，仅保留合法范围数字（用于月份/日期）。"""
 
@@ -873,10 +878,10 @@ class YouthLeagueWindow(QMainWindow):
         pun_lay.setSpacing(4)
         self.p3_punishment = QPlainTextEdit()
         self.p3_punishment.setFixedHeight(105)
-        self.p3_punishment.setPlaceholderText("如无处分可不填（不填写时默认为“无”）")
+        self.p3_punishment.setPlaceholderText("如无处分可不填（不填写时默认输出为“无”）")
         self.p3_punishment.textChanged.connect(self._schedule_save)
         pun_lay.addWidget(self.p3_punishment)
-        pun_lay.addWidget(make_note("不填写时默认为“无”"))
+        pun_lay.addWidget(make_note("不填写时默认输出为“无”"))
         grid.addWidget(make_cell(make_label("何时何地何原因\n受过何种处分", Qt.AlignCenter), "label"), 1, 0)
         grid.addWidget(make_cell(pun_lay, padding=(10, 8, 10, 8)), 1, 1)
 
@@ -885,10 +890,10 @@ class YouthLeagueWindow(QMainWindow):
         rem_lay.setSpacing(4)
         self.p3_remarks = QPlainTextEdit()
         self.p3_remarks.setFixedHeight(105)
-        self.p3_remarks.setPlaceholderText("如无需要说明的问题可不填（不填写时默认为“无”）")
+        self.p3_remarks.setPlaceholderText("如无需要说明的问题可不填（不填写时默认输出为“无”）")
         self.p3_remarks.textChanged.connect(self._schedule_save)
         rem_lay.addWidget(self.p3_remarks)
-        rem_lay.addWidget(make_note("不填写时默认为“无”"))
+        rem_lay.addWidget(make_note("不填写时默认输出为“无”"))
         grid.addWidget(make_cell(make_label("需要向团组织\n说明的问题", Qt.AlignCenter), "label"), 2, 0)
         grid.addWidget(make_cell(rem_lay, padding=(10, 8, 10, 8)), 2, 1)
 
@@ -902,6 +907,13 @@ class YouthLeagueWindow(QMainWindow):
 
     # ==================== 第四页 ====================
     def _build_page4(self) -> QWidget:
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        lay.setContentsMargins(0, 4, 4, 12)
+
+        tbl, grid = make_table_frame()
+        grid.addWidget(make_cell(make_label("入团志愿"), "label"), 0, 0)
+
         body_lay = QVBoxLayout()
         body_lay.setSpacing(6)
 
@@ -952,6 +964,7 @@ class YouthLeagueWindow(QMainWindow):
 
         sign_wrap.addLayout(r1)
         sign_wrap.addLayout(r2)
+        sign_wrap.addWidget(make_note("此处的年、月将自动同步至第五页及第六页右下角日期", Qt.AlignRight))
         grid.addWidget(make_cell(sign_wrap, padding=(16, 10, 16, 10)), 2, 0)
 
         lay.addWidget(tbl)
