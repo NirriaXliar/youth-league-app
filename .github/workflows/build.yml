@@ -1,0 +1,104 @@
+name: Build Windows Setup & macOS DMG (Pure Native Qt)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build Windows App with PyInstaller
+        run: |
+          pyinstaller --noconfirm --windowed --onedir `
+            --name "入团志愿书模拟填写" `
+            --icon "assets/app_icon.ico" `
+            --add-data "assets;assets" `
+            app.py
+
+      - name: Build Windows Setup Wizard (Inno Setup)
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-Not (Test-Path $iscc)) {
+            choco install innosetup -y
+          }
+          $cnIsl = "${env:ProgramFiles(x86)}\Inno Setup 6\Languages\ChineseSimplified.isl"
+          if (-Not (Test-Path $cnIsl)) {
+            (Get-Content installer.iss -Raw) -replace 'Name: "chinesesimplified".*', 'Name: "english"; MessagesFile: "compiler:Default.isl"' | Set-Content installer.iss -Encoding UTF8
+          }
+          & $iscc installer.iss
+
+      - name: Upload Windows Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Windows-安装程序
+          path: release/*.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate macOS .icns icon from app_icon.png
+        run: |
+          mkdir -p build/app_icon.iconset
+          sips -z 16 16     assets/app_icon.png --out build/app_icon.iconset/icon_16x16.png
+          sips -z 32 32     assets/app_icon.png --out build/app_icon.iconset/icon_16x16@2x.png
+          sips -z 32 32     assets/app_icon.png --out build/app_icon.iconset/icon_32x32.png
+          sips -z 64 64     assets/app_icon.png --out build/app_icon.iconset/icon_32x32@2x.png
+          sips -z 128 128   assets/app_icon.png --out build/app_icon.iconset/icon_128x128.png
+          sips -z 256 256   assets/app_icon.png --out build/app_icon.iconset/icon_128x128@2x.png
+          sips -z 256 256   assets/app_icon.png --out build/app_icon.iconset/icon_256x256.png
+          sips -z 512 512   assets/app_icon.png --out build/app_icon.iconset/icon_256x256@2x.png
+          sips -z 512 512   assets/app_icon.png --out build/app_icon.iconset/icon_512x512.png
+          cp assets/app_icon.png build/app_icon.iconset/icon_512x512@2x.png
+          iconutil -c icns build/app_icon.iconset -o assets/app_icon.icns
+
+      - name: Build macOS .app with PyInstaller
+        run: |
+          pyinstaller --noconfirm --windowed --onedir \
+            --name "入团志愿书模拟填写" \
+            --icon "assets/app_icon.icns" \
+            --add-data "assets:assets" \
+            app.py
+
+      - name: Create macOS .dmg Installer
+        run: |
+          mkdir -p release dmg_stage
+          cp -R "dist/入团志愿书模拟填写.app" dmg_stage/
+          ln -s /Applications dmg_stage/Applications
+          hdiutil create -volname "入团志愿书模拟填写" \
+            -srcfolder dmg_stage \
+            -ov -format UDZO \
+            "release/入团志愿书模拟填写_macOS安装包.dmg"
+
+      - name: Upload macOS Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: macOS-安装包
+          path: release/*.dmg
